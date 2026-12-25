@@ -20,16 +20,28 @@ export const playerKeys = (n, names = []) => {
   });
 };
 
-const EXPONENT = 1.5;
+const LAST_ROUND = 0.5; // a spy of the last round has half the normal chance
+const PER_EXTRA = 0.6; // chance × 0.6 for every time someone was a spy more often than average
+
+/** How often each of these players was a spy tonight. Somebody new starts at the average of the others. */
+function spyCounts(keys, memory) {
+  const known = keys.map((k) => memory?.counts?.[k]).map((c) => (Number.isFinite(c) && c >= 0 ? c : null));
+  const seen = known.filter((c) => c != null);
+  const average = seen.length ? seen.reduce((a, b) => a + b, 0) / seen.length : 0;
+  return { counts: known.map((c) => c ?? average), average };
+}
 
 /**
- * Pick `count` spies. gaps[key] = rounds since that player was last a spy (1 = last round).
- * The longer someone has waited, the likelier they are. Nobody is ever at 0 %, so knowing who
- * was the spy last round never proves anything. With no history everyone is equally likely.
+ * Pick `count` spies: random, but gently balanced. Players who were a spy at or below the average all have the
+ * same chance, so there is no "turn" to guess, and nobody is ever at 0 %.
+ * memory = { counts: { key: times }, last: [keys] }; without it everyone is equally likely.
  */
-export function pickSpies(keys, count, gaps = {}, rng = secureRandom) {
-  const cap = keys.length + 1;
-  const left = keys.map((k, i) => ({ i, w: Math.min(gaps[k] ?? cap, cap) ** EXPONENT }));
+export function pickSpies(keys, count, memory = {}, rng = secureRandom) {
+  const { counts, average } = spyCounts(keys, memory);
+  const last = Array.isArray(memory?.last) ? memory.last : [];
+  const left = keys.map((k, i) => ({
+    i, w: (last.includes(k) ? LAST_ROUND : 1) * PER_EXTRA ** Math.max(0, counts[i] - average),
+  }));
   const out = [];
   while (out.length < count && left.length) {
     let r = rng() * left.reduce((s, x) => s + x.w, 0);
@@ -40,15 +52,13 @@ export function pickSpies(keys, count, gaps = {}, rng = secureRandom) {
   return out;
 }
 
-/** History after a round. A round where everybody (or nobody) is a spy says nothing about fairness. */
-export function nextGaps(keys, spies, gaps = {}) {
-  if (!spies.length || spies.length === keys.length) return gaps;
-  const out = { ...gaps };
-  keys.forEach((k, i) => {
-    if (spies.includes(i)) out[k] = 1;
-    else if (k in out) out[k] += 1;
-  });
-  return out;
+/** Memory after a round. A round where everybody (or nobody) is a spy says nothing about fairness. */
+export function rememberSpies(keys, spies, memory = {}) {
+  if (!spies.length || spies.length === keys.length) return memory;
+  const { counts } = spyCounts(keys, memory);
+  const out = { ...memory?.counts };
+  keys.forEach((k, i) => { out[k] = counts[i] + (spies.includes(i) ? 1 : 0); });
+  return { counts: out, last: spies.map((i) => keys[i]) };
 }
 
 /**

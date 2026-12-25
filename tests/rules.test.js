@@ -4,7 +4,7 @@ import {
   planSpecials, dealRoles as dealWith, resolveVote, resolveGuess,
   resultTextKey, isBlind, NO_SPY, SPECIALS,
 } from '../src/game/rules.js';
-import { playerKeys, pickSpies, nextGaps, pickFreshWord } from '../src/game/picker.js';
+import { playerKeys, pickSpies, rememberSpies, pickFreshWord } from '../src/game/picker.js';
 import { dealRound } from '../src/game/deal.js';
 import { restore } from '../src/game/resume.js';
 import { DEFAULT_SETTINGS } from '../src/game/settings.js';
@@ -68,18 +68,42 @@ test('who sees the word', () => {
 });
 
 // ---------- fair spies ----------
-test('fair spies: rarely the same twice, equal share in the long run, never impossible', () => {
-  const keys = playerKeys(6);
-  let last = -1; let repeats = 0; let gaps = {};
-  const share = Array(6).fill(0); const N = 30000;
-  for (let i = 0; i < N; i++) {
-    const [s] = pickSpies(keys, 1, gaps);
-    gaps = nextGaps(keys, [s], gaps);
-    if (s === last) repeats++;
-    share[s]++; last = s;
+// Plays many evenings; `guess` = how often a perfect guesser who knows all past spies would be right.
+function evenings(n, spies = 1, E = 5000, rounds = 10) {
+  const keys = playerKeys(n); let four = 0; let again = 0; let next = 0; let cover = 0; let guess = 0; let total = 0;
+  const share = Array(n).fill(0);
+  for (let e = 0; e < E; e++) {
+    let mem = {}; const seq = []; const times = Array(n).fill(0);
+    for (let r = 0; r < rounds; r++) {
+      const chosen = pickSpies(keys, spies, mem);
+      const s = chosen[0];
+      if (r) {
+        const w = keys.map((k) => (mem.last.includes(k) ? 0.5 : 1) * 0.6 ** Math.max(0, mem.counts[k] - (r * spies) / n));
+        guess += Math.max(...w) / w.reduce((a, b) => a + b, 0);
+        total++; again += s === seq[r - 1]; next += s === (seq[r - 1] + 1) % n;
+      }
+      chosen.forEach((i) => { share[i]++; times[i]++; });
+      seq.push(s); mem = rememberSpies(keys, chosen, mem);
+    }
+    four += Math.max(...times) >= 4; cover += new Set(seq.slice(0, n)).size === n;
   }
-  assert.ok(repeats > 0 && repeats / N < 0.05, `repeat rate ${repeats / N}`);
-  share.forEach((c) => assert.ok(Math.abs(c / N - 1 / 6) < 0.015, `share ${c / N}`));
+  return { four: four / E, cover: cover / E, again: again / total, next: next / total, guess: guess / total, share: share.map((c) => c / (E * rounds * spies)) };
+}
+test('spies: hard to guess, no turn-taking, and still fair over an evening', () => {
+  for (const [n, limits] of [[4, { guess: 0.35, cover: 0.24, four: 0.6 }], [6, { guess: 0.22, cover: 0.06, four: 0.16 }], [8, { guess: 0.165, cover: 0.03, four: 0.06 }]]) {
+    const x = evenings(n);
+    for (const k of Object.keys(limits)) assert.ok(x[k] < limits[k], `${n} players ${k} ${x[k]}`);
+    assert.ok(x.again > 0.02 && x.again < 0.7 / n, `${n} players same again ${x.again}`);
+    assert.ok(x.next < 1.3 / n, `${n} players next seat ${x.next}`);
+    x.share.forEach((c) => assert.ok(Math.abs(c - 1 / n) < 0.012, `${n} players share ${x.share}`));
+  }
+  evenings(6, 2).share.forEach((c) => assert.ok(Math.abs(c - 1 / 6) < 0.012));
+});
+test('a player who joins later is neither favoured nor spared', () => {
+  const mem = { counts: { '#0': 2, '#1': 2, '#2': 2 }, last: [] }; let hits = 0;
+  for (let i = 0; i < 20000; i++) hits += pickSpies(playerKeys(4), 1, mem)[0] === 3;
+  assert.ok(Math.abs(hits / 20000 - 0.25) < 0.015, `${hits / 20000}`);
+  for (const bad of [null, 5, { counts: 3, last: 'x' }, { counts: { '#0': 'x', '#1': -4 } }]) assert.equal(pickSpies(playerKeys(4), 2, bad ?? undefined).length, 2);
 });
 test('without history every player is equally likely', () => {
   const c = Array(6).fill(0);
@@ -89,10 +113,10 @@ test('without history every player is equally likely', () => {
 test('spies are always distinct; names follow the player; duplicate names stay separate', () => {
   for (let n = 3; n <= 12; n++) for (let s = 0; s <= n; s++) assert.equal(new Set(pickSpies(playerKeys(n), s)).size, s);
   assert.deepEqual(playerKeys(3, ['Ali', '', 'ali ']), ['n:ali', '#1', '#2']);
-  assert.deepEqual(nextGaps(['a', 'b', 'c'], [0], { b: 1, c: 2 }), { a: 1, b: 2, c: 3 });
-  const g = { a: 1 };
-  assert.equal(nextGaps(['a', 'b'], [], g), g);
-  assert.equal(nextGaps(['a', 'b'], [0, 1], g), g);
+  assert.deepEqual(rememberSpies(['a', 'b', 'c'], [0], { counts: { a: 1, b: 0, c: 2, gone: 5 }, last: ['c'] }), { counts: { a: 2, b: 0, c: 2, gone: 5 }, last: ['a'] });
+  const m = { counts: { a: 1 }, last: ['a'] };
+  assert.equal(rememberSpies(['a', 'b'], [], m), m);
+  assert.equal(rememberSpies(['a', 'b'], [0, 1], m), m);
 });
 
 // ---------- fresh words ----------
@@ -135,11 +159,11 @@ test('dealRound: history per language, spy memory resets after 12 h, broken hist
   assert.deepEqual(a.history.words.fa.used, [a.word]);
   const b = dealRound(DEFAULT_SETTINGS, 'en', [en.cats[0]], a.history, now + hour);
   assert.deepEqual(b.history.words.fa, a.history.words.fa);
-  assert.ok(Object.keys(b.history.gaps).length >= 1);
+  assert.equal(Object.values(b.history.spies.counts).reduce((x, y) => x + y), 2, 'spy memory is shared between languages');
   const c = dealRound(DEFAULT_SETTINGS, 'fa', [fa.cats[0]], a.history, now + 13 * hour);
-  assert.deepEqual(Object.values(c.history.gaps), [1]);
+  assert.equal(Object.values(c.history.spies.counts).reduce((x, y) => x + y), 1);
   assert.equal(c.history.words.fa.used.length, 2, 'word memory is kept');
-  for (const bad of [5, 'x', [], {}, { at: 'x', gaps: 3, words: 4 }, { at: now, words: { fa: { used: 'x' } } }]) {
+  for (const bad of [5, 'x', [], {}, { at: 'x', spies: 3, words: 4 }, { at: now, gaps: { '#0': 1 }, spies: { counts: 'x' } }, { at: now, words: { fa: { used: 'x' } } }]) {
     assert.equal(dealRound(DEFAULT_SETTINGS, 'fa', [fa.cats[0]], bad, now).roles.length, 6);
   }
 });
