@@ -1,5 +1,4 @@
 import { ROLE_ORDER, ROLE_COLORS } from '../game/rules.js';
-import { CREDIT } from '../config.js';
 import { versionText } from '../components/Footer.jsx';
 
 export function Rules({ t, onBack }) {
@@ -18,7 +17,7 @@ export function Rules({ t, onBack }) {
       <h2 className="h-sub">{t.flowTitle}</h2>
       <p className="flow">{t.flowText}</p>
       <p className="flow" data-testid="flow2">{t.flowText2}</p>
-      <div className="rules-foot"><span>{CREDIT}</span><span>{versionText(t)}</span></div>
+      <div className="rules-foot"><span>{t.credit}</span><span>{versionText(t)}</span></div>
     </main>
   );
 }

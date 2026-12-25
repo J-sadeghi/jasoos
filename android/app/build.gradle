@@ -13,7 +13,7 @@ android {
         applicationId "io.github.jsadeghi.jasoos"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 100 + buildRun
+        versionCode 110 + buildRun
         versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

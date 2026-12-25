@@ -481,6 +481,18 @@ async function runOne(name, fn) {
     }
   });
 
+  await scenario('Credit is shown on the home and rules screens, on one line', async () => {
+    for (const [l, text] of [['fa', 'Made by Jafar Sadeghi'], ['en', 'Made by Jafar Sadeghi']]) {
+      const p = await newPage(l, null, { viewport: { width: 320, height: 568 } });
+      assert.equal(await tid(p, 'credit').textContent(), text);
+      assert.ok((await p.locator('.footer').boundingBox()).height < 30, 'one line');
+      await tid(p, 'rules').click();
+      assert.ok((await p.locator('.rules-foot').textContent()).includes(text));
+      assert.deepEqual(p.errors, []);
+      await p.context().close();
+    }
+  });
+
   // Optional: SHARD=1/3 runs only every third scenario, so several runs can share the work.
   const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
   queue.splice(0, queue.length, ...queue.filter((_, i) => i % parts === part - 1));
