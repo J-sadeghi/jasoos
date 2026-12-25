@@ -35,30 +35,17 @@ export function planSpecials(players, spies, enabled) {
   return { used, skipped };
 }
 
-/** Build the role list for one round (already shuffled). */
+/**
+ * Build the role list for one round.
+ * @param spies  indexes of the players who are spies (chosen fairly by picker.js)
+ * The other roles are shuffled among everyone else.
+ */
 export function dealRoles(players, spies, enabled, rng = Math.random) {
-  const spyN = clamp(spies, 0, players);
-  const { used } = planSpecials(players, spyN, enabled);
-  const roles = Array(spyN).fill('spy').concat(used);
-  while (roles.length < players) roles.push('citizen');
-  return shuffle(roles, rng);
-}
-
-export const pickWord = (pool, rng = Math.random) => pool[Math.floor(rng() * pool.length)];
-
-/** Two different random player indexes: [asker, target]. */
-export function pickAsk(n, rng = Math.random) {
-  if (n < 2) return [0, 0];
-  const a = Math.floor(rng() * n);
-  let b = Math.floor(rng() * (n - 1));
-  if (b >= a) b += 1;
-  return [a, b];
-}
-
-/** 6 choices for the caught spy: the real word + 5 other random words from the pool, shuffled. */
-export function guessOptions(pool, word, rng = Math.random) {
-  const others = shuffle([...new Set(pool)].filter((w) => w !== word), rng).slice(0, 5);
-  return shuffle([...others, word], rng);
+  const { used } = planSpecials(players, spies.length, enabled);
+  const others = [...used];
+  while (others.length < players - spies.length) others.push('citizen');
+  const rest = shuffle(others, rng);
+  return Array.from({ length: players }, (_, i) => (spies.includes(i) ? 'spy' : rest.pop()));
 }
 
 export const NO_SPY = 'none';
@@ -79,14 +66,14 @@ export function resolveVote(roles, choice, immune = []) {
 
   const role = roles[choice];
   if (role === 'sheriff' && !immune.includes(choice)) return { type: 'immune', player: choice };
-  if (role === 'spy') return { type: 'guess', player: choice };
+  if (role === 'spy') return { type: 'guess', player: choice }; // caught → one spoken guess
   if (role === 'joker') return { type: 'result', result: 'joker' };
   if (role === 'citizen' && roles.includes('saboteur')) return { type: 'result', result: 'saboteur' };
   return { type: 'result', result: spyCount > 0 ? 'spyHidden' : 'nobody' };
 }
 
-/** The caught spy picked a word. */
-export const resolveGuess = (word, guess) => (guess === word ? 'spyGuessed' : 'citizens');
+/** The caught spy guessed out loud; the group says whether it was correct. */
+export const resolveGuess = (correct) => (correct ? 'spyGuessed' : 'citizens');
 
 /** Results whose wording changes when there is more than one spy. */
 const PLURAL = { spyHidden: 'spyHiddenMany', spyGuessed: 'spyGuessedMany', spyNoSpy: 'spyNoSpyMany' };

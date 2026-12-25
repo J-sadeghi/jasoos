@@ -3,12 +3,11 @@ import { Button } from '../components/Button.jsx';
 const R = 45; // ring radius in the 100×100 svg
 const C = 2 * Math.PI * R;
 
-export function Round({ t, num, game: g, left, nameOf, onRoll, onPause, onVote }) {
+export function Round({ t, num, game: g, left, onPause, onVote }) {
   const running = g.timer.endAt != null;
   const mm = Math.floor(left / 60);
   const ss = left % 60;
   const done = 1 - left / Math.max(1, g.timer.total);
-  const [a, b] = g.ask;
 
   return (
     <main className="screen" data-testid="round">
@@ -28,14 +27,9 @@ export function Round({ t, num, game: g, left, nameOf, onRoll, onPause, onVote }
           </div>
         </div>
         <div className="card center-card">
-          <small>{t.askTurn}</small>
-          <div className="ask ask-anim" key={`${a}-${b}`} data-testid="ask">
-            <span className="nm">{nameOf(a)}</span><span>{t.asksMid}</span><span className="nm">{nameOf(b)}</span>
-            {t.asksEnd && <span>{t.asksEnd}</span>}
-          </div>
-          <Button variant="soft" onClick={onRoll} data-testid="roll">{t.nextDraw}</Button>
+          <div className="ask" data-testid="ask-free">{t.askFree}</div>
+          <p className="vague">{t.vague}</p>
         </div>
-        <p className="vague">{t.vague}</p>
       </div>
       <div className="btn-row">
         <Button variant="outline" onClick={onPause} data-testid="pause">{running ? t.pause : t.resume}</Button>

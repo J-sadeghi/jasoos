@@ -69,7 +69,9 @@ async function result(p) {
   };
 }
 
-async function scenario(name, fn) {
+const queue = [];
+const scenario = async (name, fn) => { queue.push([name, fn]); };
+async function runOne(name, fn) {
   try {
     await fn();
     passed++;
@@ -138,34 +140,50 @@ async function scenario(name, fn) {
     await p.context().close();
   });
 
-  await scenario('Accused spy guesses RIGHT → spy wins (caught, but guessed)', async () => {
-    const p = await newPage('en', settings({ spies: 1 }));
-    const seen = await dealAndReveal(p);
-    const word = seen.find((s) => s.role !== 'spy').word;
-    await vote(p, seen.findIndex((s) => s.role === 'spy'));
-    await tid(p, 'guess').waitFor();
-    const opts = await tid(p, 'guess-opt').allTextContents();
-    assert.equal(opts.length, 6);
-    assert.equal(new Set(opts).size, 6);
-    assert.ok(opts.includes(word));
-    await tid(p, 'guess-opt').filter({ hasText: new RegExp(`^${word}$`) }).click();
-    const r = await result(p);
-    assert.equal(r.kind, 'spyGuessed');
-    assert.equal(r.title, 'The spy wins');
-    assert.equal(r.kicker, 'Caught, but guessed the word');
-    await p.context().close();
-  });
+  for (const [lang, spies, right, title, kicker] of [
+    ['en', 1, true, 'The spy wins', 'Caught, but guessed the word'],
+    ['fa', 1, true, 'جاسوس برد', 'لو رفت، ولی کلمه را حدس زد'],
+    ['en', 2, true, 'The spies win', 'Caught, but guessed the word'],
+    ['fa', 2, true, 'جاسوس‌ها بردند', 'لو رفت، ولی کلمه را حدس زد'],
+    ['en', 1, false, 'Citizens win', 'The spy was caught and missed the word'],
+    ['fa', 2, false, 'شهروندها بردند', 'جاسوس شناسایی شد و کلمه را نفهمید'],
+  ]) {
+    await scenario(`Caught spy guesses ${right ? 'RIGHT' : 'WRONG'} (${spies} in game, ${lang}) → ${title}`, async () => {
+      const p = await newPage(lang, settings({ spies }));
+      const seen = await dealAndReveal(p);
+      const spy = seen.findIndex((s) => s.role === 'spy');
+      const word = seen.find((s) => s.role !== 'spy').word;
+      await vote(p, spy);
+      await tid(p, 'guess').waitFor();
+      assert.match(await p.locator('h1').textContent(), lang === 'en' ? new RegExp(`^Player ${spy + 1}, `) : /^بازیکن [۱-۶]، /);
+      assert.ok(!(await p.locator('main').textContent()).includes(word), 'word hidden before the guess');
+      assert.equal(await tid(p, 'guess-right').count(), 0);
+      await tid(p, 'show-word').click();
+      assert.equal(await tid(p, 'guess-word').textContent(), word);
+      await tid(p, right ? 'guess-right' : 'guess-wrong').click();
+      const r = await result(p);
+      assert.deepEqual([r.kind, r.title, r.kicker], [right ? 'spyGuessed' : 'citizens', title, kicker]);
+      assert.deepEqual(p.errors, []);
+      await p.context().close();
+    });
+  }
 
-  await scenario('Accused spy guesses WRONG → Citizens win', async () => {
-    const p = await newPage('fa', settings({ spies: 2 }));
-    const seen = await dealAndReveal(p);
-    const word = seen.find((s) => s.role !== 'spy').word;
-    await vote(p, seen.findIndex((s) => s.role === 'spy'));
-    const opts = await tid(p, 'guess-opt').allTextContents();
-    await tid(p, 'guess-opt').filter({ hasText: new RegExp(`^${opts.find((o) => o !== word)}$`) }).click();
-    const r = await result(p);
-    assert.equal(r.kind, 'citizens');
-    assert.equal(r.title, 'شهروندها بردند');
+  await scenario('Guess screen: double taps do nothing, Back and reload are safe, fits small phones', async () => {
+    const p = await newPage('fa', settings({ players: 12, names: ['الیزابت محمدی‌نژاد تهرانی'] , spies: 12 }), { viewport: { width: 320, height: 568 } });
+    await dealAndReveal(p);
+    await tid(p, 'to-vote').click(); await tid(p, 'vote-0').click();
+    await tid(p, 'confirm-vote').evaluate((b) => b.click());
+    await tid(p, 'show-word').waitFor();
+    assert.equal(await tid(p, 'show-word').isDisabled(), true, 'locked right after the vote');
+    await tid(p, 'show-word').click();
+    assert.equal(await tid(p, 'guess-right').isDisabled(), true, 'locked right after the word appears');
+    const fit = await p.locator('main').evaluate((m) => [m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth]);
+    assert.deepEqual(fit, [0, 0]);
+    await p.evaluate(() => window.history.back()); await tid(p, 'keep-playing').click();
+    await p.reload(); await tid(p, 'guess-word').waitFor();
+    await tid(p, 'guess-right').click();
+    assert.equal((await result(p)).title, 'جاسوس‌ها بردند');
+    await tid(p, 'again').click(); await tid(p, 'show-role').waitFor();
     await p.context().close();
   });
 
@@ -224,8 +242,9 @@ async function scenario(name, fn) {
     await tid(p, 'again').click();
     for (let i = 0; i < 5; i++) { await tid(p, 'show-role').click(); await tid(p, 'next').click(); }
     await vote(p, 3);
-    await tid(p, 'guess').waitFor();
     assert.ok((await p.locator('h1').textContent()).startsWith('بازیکن ۴'));
+    await tid(p, 'show-word').click(); await tid(p, 'guess-wrong').click();
+    assert.equal((await result(p)).kind, 'citizens');
     await p.context().close();
   });
 
@@ -269,15 +288,79 @@ async function scenario(name, fn) {
     await p.context().close();
   });
 
-  await scenario('Ask draw always shows two different players', async () => {
-    const p = await newPage('en', settings({ players: 3 }));
-    await dealAndReveal(p);
-    for (let i = 0; i < 25; i++) {
-      const names = await tid(p, 'ask').locator('.nm').allTextContents();
-      assert.notEqual(names[0], names[1]);
-      await tid(p, 'roll').click();
+  await scenario('Discussion shows no "whose turn"; anyone can ask anyone', async () => {
+    for (const [l, text] of [['en', 'Anyone can ask anyone.'], ['fa', 'هر کسی می‌تواند از هر کسی سؤال بپرسد.']]) {
+      const p = await newPage(l, settings({ players: 3 }));
+      await dealAndReveal(p);
+      assert.equal(await tid(p, 'ask-free').textContent(), text);
+      assert.equal(await tid(p, 'roll').count(), 0);
+      assert.ok(!/Player \d|بازیکن [۰-۹]/.test(await p.locator('main').textContent()));
+      await p.context().close();
     }
+  });
+
+  await scenario('12 rounds in a row: no word repeats, spy keeps changing', async () => {
+    const p = await newPage('en', settings({ players: 4 }));
+    const words = []; const spies = [];
+    for (let r = 0; r < 12; r++) {
+      if (!r) { await tid(p, 'new-game').click(); await tid(p, 'start').click(); } else await tid(p, 'again').click();
+      for (let i = 0; i < 4; i++) {
+        await tid(p, 'show-role').click();
+        if (await tid(p, 'role-name').getAttribute('data-role') === 'spy') spies.push(i); else words[r] = await tid(p, 'word').textContent();
+        await tid(p, 'next').click();
+      }
+      await vote(p, 'none');
+    }
+    assert.equal(new Set(words).size, 12, words.join());
+    assert.equal(spies.length, 12);
+    assert.ok(new Set(spies).size >= 3, spies.join());
     await p.context().close();
+  });
+
+  await scenario('Phone Back button: asks before leaving a game, goes home elsewhere', async () => {
+    const p = await newPage('en', settings({ players: 3 }));
+    const back = async () => { await p.evaluate(() => window.history.back()); await p.waitForTimeout(200); };
+    await tid(p, 'rules').click(); await back();
+    await tid(p, 'new-game').waitFor();
+    await dealAndReveal(p);
+    await back(); await tid(p, 'keep-playing').waitFor();
+    await back(); assert.equal(await tid(p, 'keep-playing').count(), 0, 'second Back closes the question');
+    assert.equal(await tid(p, 'round').count(), 1, 'still in the game');
+    await back(); await tid(p, 'confirm-exit').click();
+    await tid(p, 'new-game').click(); await p.waitForTimeout(300); // fast tap right after leaving
+    assert.equal(await tid(p, 'start').count(), 1);
+    assert.deepEqual(p.errors, []);
+    await p.context().close();
+  });
+
+  await scenario('Page reload keeps the game, hides the role; leaving clears it', async () => {
+    const p = await newPage('fa', settings({ players: 3 }));
+    await tid(p, 'new-game').click(); await tid(p, 'start').click();
+    await tid(p, 'show-role').click(); await tid(p, 'next').click(); await tid(p, 'show-role').click();
+    await p.reload();
+    assert.equal(await tid(p, 'progress').textContent(), '۲ از ۳');
+    assert.equal(await tid(p, 'role-name').count(), 0, 'role hidden after reload');
+    for (let i = 0; i < 2; i++) { await tid(p, 'show-role').click(); await tid(p, 'next').click(); }
+    await tid(p, 'round').waitFor(); await p.reload(); await tid(p, 'round').waitFor();
+    await tid(p, 'exit').click(); await tid(p, 'confirm-exit').click();
+    await tid(p, 'new-game').waitFor(); await p.waitForTimeout(300); await p.reload();
+    await tid(p, 'new-game').waitFor(); assert.equal(await tid(p, 'exit').count(), 0);
+    assert.deepEqual(p.errors, []);
+    await p.context().close();
+  });
+
+  await scenario('"Show role" and "Next" never overlap (a double tap cannot reveal the next role)', async () => {
+    for (const vp of [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915]]) for (const l of ['fa', 'en']) {
+      const p = await newPage(l, settings({ players: 3, tellSpies: true }), { viewport: { width: vp[0], height: vp[1] } });
+      await tid(p, 'new-game').click(); await tid(p, 'start').click();
+      for (let i = 0; i < 2; i++) {
+        await p.waitForTimeout(450); const a = await tid(p, 'show-role').boundingBox();
+        await tid(p, 'show-role').click(); await p.waitForTimeout(450); const b = await tid(p, 'next').boundingBox();
+        assert.ok(a.y + a.height <= b.y, `${vp} ${l}: circle ends ${a.y + a.height}, next starts ${b.y}`);
+        await tid(p, 'next').click();
+      }
+      await p.context().close();
+    }
   });
 
   await scenario('Setup: spies follow player count down, skipped-roles note, persistence', async () => {
@@ -295,11 +378,11 @@ async function scenario(name, fn) {
     assert.equal(await tid(p, 'specials-note').textContent(), 'With 3 players and 0 spies, these roles are skipped: Saboteur');
     // categories: "All" → count, deselecting last keeps one
     await tid(p, 'cat-all').click();
-    assert.equal(await tid(p, 'cat-count').textContent(), '176 words in 12 categories');
+    assert.equal(await tid(p, 'cat-count').textContent(), '536 words in 12 categories');
     await tid(p, 'cat-all').click();
-    assert.equal(await tid(p, 'cat-count').textContent(), '20 words in 1 categories');
+    assert.equal(await tid(p, 'cat-count').textContent(), '50 words in 1 category');
     await tid(p, 'cat-0').click();
-    assert.equal(await tid(p, 'cat-count').textContent(), '20 words in 1 categories', 'last category stays selected');
+    assert.equal(await tid(p, 'cat-count').textContent(), '50 words in 1 category', 'last category stays selected');
     await tid(p, 'time-12').click();
     await tid(p, 'minutes-inc').click();
     assert.equal(await tid(p, 'minutes-value').textContent(), '13');
@@ -319,7 +402,7 @@ async function scenario(name, fn) {
     const p = await newPage('fa', settings({ players: 12, spies: 1, names: ['علی', '', 'مریم'] }));
     await tid(p, 'new-game').click();
     assert.equal(await tid(p, 'players-value').textContent(), '۱۲');
-    assert.equal(await tid(p, 'cat-count').textContent(), '۲۲ کلمه در ۱ دسته');
+    assert.equal(await tid(p, 'cat-count').textContent(), '۵۲ کلمه در ۱ دسته');
     await tid(p, 'start').click();
     assert.equal(await tid(p, 'pass-name').textContent(), 'علی');
     assert.equal(await tid(p, 'progress').textContent(), '۱ از ۱۲');
@@ -381,6 +464,10 @@ async function scenario(name, fn) {
     await ctx.close();
   });
 
+  // Optional: SHARD=1/3 runs only every third scenario, so several runs can share the work.
+  const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
+  queue.splice(0, queue.length, ...queue.filter((_, i) => i % parts === part - 1));
+  await Promise.all([1, 2].map(async () => { while (queue.length) await runOne(...queue.shift()); }));
   await browser.close();
   console.log(results.join('\n'));
   console.log(`\n${passed} / ${results.length} scenarios passed`);

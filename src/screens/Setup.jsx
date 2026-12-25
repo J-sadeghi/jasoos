@@ -81,7 +81,7 @@ export function Setup({ t, num, lang, settings: s, update, poolSize, onBack, onS
       <div className="row-label">
         <div className="label">{t.wordCategory}</div>
         <div className="hint" data-testid="cat-count">
-          {num(poolSize)} {t.catCountA} {num(selected.length)} {t.catCountB}
+          {num(poolSize)} {t.catCountA} {num(selected.length)} {selected.length === 1 ? t.catCountOne : t.catCountB}
         </div>
       </div>
       <div className="chips">

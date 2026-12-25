@@ -10,7 +10,7 @@
   "home": "Home",
   "rolesTitle": "Roles",
   "flowTitle": "How a round works",
-  "flowText": "The phone goes around the group and everyone sees their own role. The secret word is shown only to those who should know it — the spy sees nothing. Then a timed discussion begins: the app draws who asks whom each turn. When time runs out, everyone votes for one person. If the spy is caught, they get one chance to guess the word.",
+  "flowText": "The phone goes around the group and everyone sees their own role. The secret word is shown only to those who should know it — the spy sees nothing. Then a timed discussion begins: everyone is free to ask anyone they like. When time runs out, everyone votes for one person. If the spy is caught, they get one chance to guess the word out loud: if they are right the spy wins, otherwise the citizens win.",
   "setup": "Setup",
   "playerCount": "Players",
   "editNames": "Edit names",
@@ -21,6 +21,7 @@
   "allCats": "All categories",
   "catCountA": "words in",
   "catCountB": "categories",
+  "catCountOne": "category",
   "discussTime": "Discussion time",
   "minutes": "min",
   "customTime": "Custom time",
@@ -44,10 +45,7 @@
   "nextSeen": "Got it, next player",
   "startTalk": "Start discussion",
   "discussRound": "Discussion",
-  "askTurn": "Whose turn",
-  "asksMid": "asks",
-  "asksEnd": "",
-  "nextDraw": "Draw again",
+  "askFree": "Anyone can ask anyone.",
   "vague": "Ask vaguely. Answer even more vaguely.",
   "talking": "In discussion",
   "paused": "Paused",
@@ -64,18 +62,25 @@
   "sheriffNotice": "The Sheriff was immune — no one was ejected. Vote again.",
   "spyCaught": "The spy was caught",
   "guessQ": "what was the word?",
+  "guessSay": "Say your guess out loud. You only get one.",
   "guessHelp": "A correct guess wins it for the spy.",
+  "showWord": "Show the word",
+  "guessJudge": "Was the guess correct?",
+  "guessRight": "Correct",
+  "guessWrong": "Wrong",
   "nextRound": "Next round",
   "abandonQ": "Leave this game?",
   "abandonHelp": "The roles and word for this round are cleared and you go back home.",
   "keepPlaying": "Keep playing",
   "installTitle": "Install Spy on your phone",
   "installBody": "Runs fullscreen and works without internet.",
-  "iosHint": "Share button in Safari → \"Add to Home Screen\"",
+  "iosHint": "In Safari tap Share (on newer iPhones: ⋯, then Share), scroll down → \"Add to Home Screen\"",
   "androidHint": "Browser menu → \"Add to Home screen\"",
   "installBtn": "Install app",
   "versionWord": "Version",
   "res": {
+    "spyGuessed": ["The spy wins", "Caught, but guessed the word"],
+    "spyGuessedMany": ["The spies win", "Caught, but guessed the word"],
     "citizens": [
       "Citizens win",
       "The spy was caught and missed the word"
@@ -83,10 +88,6 @@
     "spyHidden": [
       "The spy wins",
       "Nobody figured it out"
-    ],
-    "spyGuessed": [
-      "The spy wins",
-      "Caught, but guessed the word"
     ],
     "saboteur": [
       "The Saboteur wins",
@@ -99,10 +100,6 @@
     "spyHiddenMany": [
       "The spies win",
       "Nobody figured it out"
-    ],
-    "spyGuessedMany": [
-      "The spies win",
-      "Caught, but guessed the word"
     ],
     "noSpyRight": [
       "Citizens win",
@@ -158,239 +155,51 @@
   "cats": [
     {
       "name": "Places",
-      "words": [
-        "Hospital",
-        "Airport",
-        "Beach",
-        "Cinema",
-        "Train station",
-        "Zoo",
-        "Hotel",
-        "Submarine",
-        "Space station",
-        "Library",
-        "Barbershop",
-        "Market",
-        "Courtroom",
-        "Car wash",
-        "Bank",
-        "Water park",
-        "Cruise ship",
-        "Police station",
-        "Casino",
-        "Ski resort"
-      ]
+      "words": ["Hospital", "Airport", "Beach", "Cinema", "Train station", "Zoo", "Hotel", "Submarine", "Space station", "Library", "Barbershop", "Market", "Courtroom", "Car wash", "Bank", "Water park", "Cruise ship", "Police station", "Casino", "Ski resort", "Restaurant", "Coffee shop", "Pharmacy", "School", "University", "Museum", "Stadium", "Gas station", "Bakery", "Amusement park", "Gym", "Prison", "Embassy", "Fire station", "Post office", "Cemetery", "Parking garage", "Shopping mall", "Castle", "Observatory", "Circus", "Wedding hall", "Greenhouse", "Kindergarten", "Theater", "Harbor", "Coal mine", "Farm", "Nightclub", "Laundromat"]
     },
     {
       "name": "Jobs",
-      "words": [
-        "Pilot",
-        "Teacher",
-        "Surgeon",
-        "Firefighter",
-        "Musician",
-        "Judge",
-        "Gardener",
-        "Journalist",
-        "Chef",
-        "Detective",
-        "Mechanic",
-        "Tailor",
-        "Architect",
-        "Taxi driver",
-        "Vet",
-        "Photographer",
-        "Museum guard",
-        "Translator",
-        "Fisherman",
-        "Baker"
-      ]
+      "words": ["Pilot", "Teacher", "Surgeon", "Firefighter", "Musician", "Judge", "Gardener", "Journalist", "Chef", "Detective", "Mechanic", "Tailor", "Architect", "Taxi driver", "Vet", "Photographer", "Museum guard", "Translator", "Fisherman", "Baker", "Nurse", "Dentist", "Lawyer", "Police officer", "Programmer", "Truck driver", "Carpenter", "Plumber", "Electrician", "House painter", "Farmer", "Pharmacist", "Actor", "Film director", "Flight attendant", "Accountant", "Butcher", "Hairdresser", "Jeweler", "Football coach", "Referee", "Mail carrier", "Scuba diver", "Archaeologist", "Magician", "Astronaut", "Waiter", "Lifeguard", "Librarian", "Bodyguard"]
     },
     {
       "name": "Food",
-      "words": [
-        "Pizza",
-        "Sushi",
-        "Pancakes",
-        "Ramen",
-        "Tacos",
-        "Roast chicken",
-        "Cheeseburger",
-        "Ice cream",
-        "Lasagne",
-        "Fish and chips",
-        "Curry",
-        "Pad thai",
-        "Croissant",
-        "Dumplings",
-        "Cheesecake",
-        "Paella"
-      ]
+      "words": ["Pizza", "Sushi", "Pancakes", "Ramen", "Tacos", "Roast chicken", "Cheeseburger", "Ice cream", "Lasagne", "Fish and chips", "Curry", "Pad thai", "Croissant", "Dumplings", "Cheesecake", "Paella", "Spaghetti", "Hamburger", "Hot dog", "Omelette", "French fries", "Steak", "Burrito", "Falafel", "Hummus", "Kebab", "Lobster", "Caesar salad", "Tomato soup", "Grilled cheese", "Waffles", "Doughnut", "Chocolate cake", "Apple pie", "Popcorn", "Pretzel", "Fried rice", "Spring rolls", "Risotto", "Meatballs", "Baguette", "Watermelon", "Pineapple", "Avocado toast", "Oatmeal", "Tiramisu"]
     },
     {
       "name": "Movies & TV",
-      "words": [
-        "The Godfather",
-        "Jurassic Park",
-        "Titanic",
-        "The Matrix",
-        "Breaking Bad",
-        "Friends",
-        "Star Wars",
-        "Jaws",
-        "The Office",
-        "Stranger Things",
-        "Forrest Gump",
-        "Inception"
-      ]
+      "words": ["The Godfather", "Jurassic Park", "Titanic", "The Matrix", "Breaking Bad", "Friends", "Star Wars", "Jaws", "The Office", "Stranger Things", "Forrest Gump", "Inception", "The Lion King", "Harry Potter", "The Lord of the Rings", "Avatar", "Toy Story", "Finding Nemo", "Shrek", "Frozen", "Gladiator", "The Dark Knight", "Pulp Fiction", "Home Alone", "Back to the Future", "Indiana Jones", "Ghostbusters", "E.T.", "Rocky", "Top Gun", "James Bond", "Spider-Man", "The Avengers", "Pirates of the Caribbean", "Game of Thrones", "The Simpsons", "Sherlock", "The Crown", "Squid Game", "Lost", "Seinfeld", "Mission: Impossible"]
     },
     {
       "name": "Sports",
-      "words": [
-        "Football",
-        "Volleyball",
-        "Wrestling",
-        "Swimming",
-        "Marathon",
-        "Basketball",
-        "Skiing",
-        "Table tennis",
-        "Boxing",
-        "Weightlifting",
-        "Cycling",
-        "Archery",
-        "Gymnastics",
-        "Horse riding"
-      ]
+      "words": ["Football", "Volleyball", "Wrestling", "Swimming", "Marathon", "Basketball", "Skiing", "Table tennis", "Boxing", "Weightlifting", "Cycling", "Archery", "Gymnastics", "Horse riding", "Tennis", "Badminton", "Golf", "Baseball", "Rugby", "Cricket", "Ice hockey", "Handball", "Water polo", "Diving", "Rowing", "Surfing", "Skateboarding", "Snowboarding", "Figure skating", "Karate", "Judo", "Taekwondo", "Fencing", "Rock climbing", "High jump", "Javelin throw", "Pole vault", "Triathlon", "Bowling", "Billiards", "Darts", "Yoga", "Motor racing", "Tug of war"]
     },
     {
       "name": "Animals",
-      "words": [
-        "Cheetah",
-        "Camel",
-        "Dolphin",
-        "Eagle",
-        "Ant",
-        "Turtle",
-        "Bat",
-        "Wolf",
-        "Peacock",
-        "Shark",
-        "Honeybee",
-        "Fox",
-        "Penguin",
-        "Octopus"
-      ]
+      "words": ["Cheetah", "Camel", "Dolphin", "Eagle", "Ant", "Turtle", "Bat", "Wolf", "Peacock", "Shark", "Honeybee", "Fox", "Penguin", "Octopus", "Lion", "Tiger", "Elephant", "Giraffe", "Zebra", "Monkey", "Bear", "Rabbit", "Squirrel", "Hedgehog", "Deer", "Horse", "Donkey", "Cow", "Sheep", "Goat", "Cat", "Dog", "Rooster", "Owl", "Parrot", "Crow", "Pigeon", "Snake", "Crocodile", "Frog", "Whale", "Butterfly", "Spider", "Kangaroo"]
     },
     {
       "name": "Around the house",
-      "words": [
-        "Fridge",
-        "Vacuum cleaner",
-        "Iron",
-        "Kettle",
-        "Mirror",
-        "Carpet",
-        "Sewing machine",
-        "Microwave",
-        "Fan",
-        "Wall clock",
-        "Night light",
-        "Wardrobe",
-        "Heater",
-        "Doormat"
-      ]
+      "words": ["Fridge", "Vacuum cleaner", "Iron", "Kettle", "Mirror", "Carpet", "Sewing machine", "Microwave", "Fan", "Wall clock", "Night light", "Wardrobe", "Heater", "Doormat", "Television", "Washing machine", "Dishwasher", "Oven", "Air conditioner", "Sofa", "Bed", "Pillow", "Blanket", "Curtains", "Frying pan", "Plate", "Coffee maker", "Toaster", "Blender", "Trash can", "Broom", "Ladder", "Flower pot", "Chandelier", "Dining table", "Bookshelf", "Clothes hanger", "Shower", "Hair dryer", "Remote control", "Doorbell", "Candle", "Bathtub", "Laundry basket"]
     },
     {
       "name": "World cities",
-      "words": [
-        "Tokyo",
-        "Paris",
-        "Cairo",
-        "Istanbul",
-        "New York",
-        "Reykjavik",
-        "Rio de Janeiro",
-        "Sydney",
-        "Marrakesh",
-        "Venice",
-        "Bangkok",
-        "Lisbon",
-        "Nairobi",
-        "Toronto"
-      ]
+      "words": ["Tokyo", "Paris", "Cairo", "Istanbul", "New York", "Reykjavik", "Rio de Janeiro", "Sydney", "Marrakesh", "Venice", "Bangkok", "Lisbon", "Nairobi", "Toronto", "London", "Rome", "Berlin", "Madrid", "Barcelona", "Amsterdam", "Vienna", "Prague", "Athens", "Moscow", "Dubai", "Tehran", "Mumbai", "Singapore", "Hong Kong", "Seoul", "Beijing", "Shanghai", "Los Angeles", "San Francisco", "Las Vegas", "Chicago", "Miami", "Mexico City", "Buenos Aires", "Cape Town", "Dublin", "Stockholm", "Montreal", "Jerusalem"]
     },
     {
       "name": "Everyday objects",
-      "words": [
-        "Book",
-        "Phone",
-        "Keys",
-        "Umbrella",
-        "Glasses",
-        "Backpack",
-        "Pen",
-        "Wallet",
-        "Headphones",
-        "Charger",
-        "Scissors",
-        "Wristwatch",
-        "Notebook",
-        "Water bottle"
-      ]
+      "words": ["Book", "Phone", "Keys", "Umbrella", "Glasses", "Backpack", "Pen", "Wallet", "Headphones", "Charger", "Scissors", "Wristwatch", "Notebook", "Water bottle", "Pencil", "Eraser", "Ruler", "Tape", "Tissues", "Comb", "Toothbrush", "Toothpaste", "Soap", "Perfume", "Ring", "Necklace", "Hat", "Gloves", "Scarf", "Shoes", "Socks", "Belt", "Lighter", "Flashlight", "Battery", "Credit card", "Coin", "Newspaper", "Calendar", "Nail clipper", "Face mask", "Power bank", "Walking stick", "Coffee mug"]
     },
     {
       "name": "Nature",
-      "words": [
-        "Waterfall",
-        "Desert",
-        "Forest",
-        "Mountain",
-        "Lake",
-        "Cave",
-        "River",
-        "Spring",
-        "Snow",
-        "Thunderstorm",
-        "Meadow",
-        "Swamp",
-        "Island",
-        "Volcano"
-      ]
+      "words": ["Waterfall", "Desert", "Forest", "Mountain", "Lake", "Cave", "River", "Spring", "Snow", "Thunderstorm", "Meadow", "Swamp", "Island", "Volcano", "Ocean", "Sandy beach", "Valley", "Cliff", "Hill", "Glacier", "Hot spring", "Rain", "Fog", "Hail", "Rainbow", "Hurricane", "Tornado", "Earthquake", "Sunset", "Sunrise", "Full moon", "Comet", "Meteor shower", "Solar eclipse", "Oak tree", "Rose", "Mushroom", "Moss", "Autumn leaves", "Avalanche", "Flood", "Oasis", "Coral reef", "Northern lights"]
     },
     {
       "name": "Music",
-      "words": [
-        "Piano",
-        "Guitar",
-        "Concert",
-        "Violin",
-        "Drum kit",
-        "Choir",
-        "Orchestra",
-        "Saxophone",
-        "Vinyl record",
-        "Recording studio",
-        "Harmonica",
-        "Cello"
-      ]
+      "words": ["Piano", "Guitar", "Concert", "Violin", "Drum kit", "Choir", "Orchestra", "Saxophone", "Vinyl record", "Recording studio", "Harmonica", "Cello", "Flute", "Trumpet", "Accordion", "Harp", "Electric guitar", "Bass guitar", "Banjo", "Ukulele", "Clarinet", "Trombone", "Tambourine", "Bagpipes", "Xylophone", "Microphone", "Loudspeaker", "Conductor", "Lullaby", "National anthem", "Rap", "Jazz", "Opera", "Rock band", "Sheet music", "DJ", "Cassette tape", "Karaoke", "Music festival", "Radio", "Boy band", "Drum solo"]
     },
     {
       "name": "Travel",
-      "words": [
-        "Suitcase",
-        "Passport",
-        "Beach hotel",
-        "Night train",
-        "Paper map",
-        "Boarding pass",
-        "Coach bus",
-        "Campsite",
-        "Visa",
-        "Toll booth",
-        "Terminal",
-        "Souvenir"
-      ]
+      "words": ["Suitcase", "Passport", "Beach hotel", "Night train", "Paper map", "Boarding pass", "Coach bus", "Campsite", "Visa", "Toll booth", "Terminal", "Souvenir", "Backpacking", "Tent", "Sleeping bag", "Compass", "Tour guide", "Customs", "Baggage claim", "Flight delay", "Hostel", "Car rental", "Road trip", "Sunscreen", "Camera", "Currency exchange", "Travel insurance", "Cruise", "Cable car", "Honeymoon", "Airplane", "Seat belt", "Postcard", "Window seat", "Jet lag", "Guidebook", "Ferry", "Travel pillow", "Safari", "Sightseeing bus", "Room service", "Rest stop"]
     }
   ],
   "spyCount": "Spies",

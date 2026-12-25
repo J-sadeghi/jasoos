@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { LANGS, DEFAULT_LANG, formatNum } from './i18n/index.js';
 import { loadLang, saveLang, saveSettings } from './game/storage.js';
 import { initialSettings } from './game/settings.js';
-import { gameReducer, initialGame, isInGame, secondsLeft } from './game/gameReducer.js';
+import { deal } from './game/deal.js';
+import { rememberGame, resumeGame } from './game/resume.js';
+import { gameReducer, isInGame, secondsLeft } from './game/gameReducer.js';
 import { useWakeLock } from './hooks/useWakeLock.js';
+import { useBackButton } from './hooks/useBackButton.js';
 import { useTick } from './hooks/useTick.js';
 import { useInstallBanner } from './hooks/useInstallBanner.js';
 import { unlockAudio, playAlarm } from './alarm.js';
@@ -24,7 +27,7 @@ const CAT_COUNTS = Object.fromEntries(Object.entries(LANGS).map(([k, L]) => [k, 
 export default function App() {
   const [lang, setLang] = useState(() => (LANGS[loadLang()] ? loadLang() : DEFAULT_LANG));
   const [settings, setSettings] = useState(() => initialSettings(CAT_COUNTS));
-  const [state, dispatch] = useReducer(gameReducer, initialGame);
+  const [state, dispatch] = useReducer(gameReducer, undefined, resumeGame);
   const install = useInstallBanner();
   const t = LANGS[lang];
   const { screen, game } = state;
@@ -32,6 +35,8 @@ export default function App() {
   // Remember language + setup on this device.
   useEffect(() => { saveLang(lang); }, [lang]);
   useEffect(() => { saveSettings(settings); }, [settings]);
+
+  useEffect(() => { rememberGame({ screen, game }); }, [screen, game]);
 
   // Page language / direction (RTL for Persian).
   useEffect(() => {
@@ -42,14 +47,18 @@ export default function App() {
   // A new version was downloaded in the background: switch to it when we are back on the home screen.
   useEffect(() => {
     setReloadGuard(() => screen === 'home');
-    if (screen === 'home') applyPendingUpdate();
+    if (screen !== 'home') return undefined;
+    // Short wait: the Back-button hook first removes its history entry, which would cancel a reload.
+    const id = setTimeout(applyPendingUpdate, 400);
+    return () => clearTimeout(id);
   }, [screen]);
 
   const num = useCallback((v) => formatNum(t, v), [t]);
   const nameOf = useCallback((i) => (settings.names[i] || '').trim() || `${t.player} ${num(i + 1)}`, [settings.names, t, num]);
 
-  const pool = useMemo(() => settings.cats[lang].flatMap((i) => t.cats[i].words), [settings.cats, lang, t]);
-  const deal = () => dispatch({ type: 'deal', settings, pool });
+  const cats = useMemo(() => settings.cats[lang].map((i) => t.cats[i]), [settings.cats, lang, t]);
+  const poolSize = cats.reduce((sum, c) => sum + c.words.length, 0);
+  const startRound = () => dispatch({ type: 'deal', settings, ...deal(settings, lang, cats) });
 
   // ----- discussion timer -----
   const timerRunning = screen === 'round' && game?.timer.endAt != null;
@@ -67,6 +76,11 @@ export default function App() {
   }, [timerRunning, left]);
 
   const go = (s) => dispatch({ type: 'go', screen: s });
+  useBackButton(screen !== 'home', () => {
+    if (state.confirmExit) dispatch({ type: 'cancelExit' });
+    else if (isInGame(screen)) dispatch({ type: 'askExit' });
+    else go('home');
+  });
   const common = { t, num, game, nameOf };
 
   let view = null;
@@ -79,8 +93,8 @@ export default function App() {
       break;
     case 'setup':
       view = (
-        <Setup t={t} num={num} lang={lang} settings={settings} update={setSettings} poolSize={pool.length}
-          onBack={() => go('home')} onStart={deal} />
+        <Setup t={t} num={num} lang={lang} settings={settings} update={setSettings} poolSize={poolSize}
+          onBack={() => go('home')} onStart={startRound} />
       );
       break;
     case 'reveal':
@@ -91,7 +105,7 @@ export default function App() {
       break;
     case 'round':
       view = (
-        <Round {...common} left={left} onRoll={() => dispatch({ type: 'rollAsk' })}
+        <Round {...common} left={left}
           onPause={() => { unlockAudio(); dispatch({ type: 'togglePause', now: Date.now() }); }}
           onVote={() => dispatch({ type: 'toVote', now: Date.now() })} />
       );
@@ -100,10 +114,10 @@ export default function App() {
       view = <Vote {...common} onChoose={(c) => dispatch({ type: 'choose', choice: c })} onConfirm={() => dispatch({ type: 'confirmVote' })} />;
       break;
     case 'guess':
-      view = <Guess {...common} onGuess={(w) => dispatch({ type: 'guess', word: w })} />;
+      view = <Guess {...common} onShow={() => dispatch({ type: 'showWord' })} onJudge={(correct) => dispatch({ type: 'judgeGuess', correct })} />;
       break;
     case 'result':
-      view = <Result {...common} onHome={() => go('home')} onAgain={deal} />;
+      view = <Result {...common} onHome={() => go('home')} onAgain={startRound} />;
       break;
     default:
       view = null;
