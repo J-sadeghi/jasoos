@@ -228,9 +228,9 @@ input { -webkit-user-select: text; user-select: text; }
 .sheet .btn-row > :last-child { flex: 1; }
 
 .install {
-  position: absolute; z-index: 80;
-  inset-inline: calc(var(--safe-l) + 14px) calc(var(--safe-r) + 14px);
-  bottom: calc(var(--safe-b) + 14px);
+  /* Has its own space below the home screen, so it never covers the buttons. */
+  flex: none;
+  margin: 0 calc(var(--safe-r) + 14px) calc(var(--safe-b) + 14px) calc(var(--safe-l) + 14px);
   background: var(--ink); color: var(--bg); border-radius: 24px; padding: 18px 18px 16px;
   box-shadow: 0 16px 40px rgba(23, 19, 15, .35); animation: jz-slide .35s ease both;
 }
@@ -334,4 +334,20 @@ input { -webkit-user-select: text; user-select: text; }
   .screen { padding-inline: calc(var(--safe-l) + 16px) calc(var(--safe-r) + 16px); }
   .times { gap: 6px; }
   .h-title { font-size: 34px; }
+}
+
+/* ---------- home screen while the install banner is shown: a smaller logo makes room ---------- */
+.has-banner .home { padding-top: calc(var(--safe-t) + 14px); padding-bottom: 14px; gap: 12px; }
+@media (max-height: 800px) {
+  .has-banner .brand { gap: 10px; }
+  .has-banner .logo { width: 60px; height: 60px; border-radius: 19px; }
+  .has-banner .logo span { width: 28px; height: 28px; border-width: 4px; }
+  .has-banner .logo span::after { inset: 6px; }
+  .has-banner .brand h1 { font-size: 48px; }
+  .has-banner .tagline { display: none; }
+}
+@media (max-height: 640px) {
+  .has-banner .logo, .has-banner .install p { display: none; }
+  .has-banner .install { padding: 14px; }
+  .has-banner .home-actions { gap: 8px; }
 }

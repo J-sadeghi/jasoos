@@ -124,7 +124,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" dir={t.dir} lang={lang}>
+    <div className={`app ${screen === 'home' && install.kind ? 'has-banner' : ''}`} dir={t.dir} lang={lang}>
       {/* key makes each screen play its entry animation */}
       <div key={screen} style={{ display: 'contents' }}>{view}</div>
       {isInGame(screen) && <ExitButton t={t} onClick={() => dispatch({ type: 'askExit' })} />}

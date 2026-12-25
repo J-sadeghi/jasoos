@@ -17,14 +17,14 @@ const results = [];
 
 async function newPage(lang, s, opts = {}) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], ...opts });
-  await ctx.addInitScript(([l, st]) => {
+  await ctx.addInitScript(([l, st, banner]) => {
     if (!sessionStorage.getItem('seeded')) {
       localStorage.setItem('jasoos.lang', l);
-      localStorage.setItem('jasoos.a2hs', '1');
+      if (!banner) localStorage.setItem('jasoos.a2hs', '1');
       if (st) localStorage.setItem('jasoos.settings.v3', JSON.stringify(st));
       sessionStorage.setItem('seeded', '1');
     }
-  }, [lang, s]);
+  }, [lang, s, !!opts.banner]);
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
@@ -462,6 +462,23 @@ async function runOne(name, fn) {
     const fontsOk = await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('40px Lalezar', 'جاسوس') && [...document.fonts].some((f) => f.family.includes('Lalezar') && f.status === 'loaded'); });
     assert.ok(fontsOk, 'fonts loaded offline');
     await ctx.close();
+  });
+
+  await scenario('Install banner never covers the home buttons (iPhone and Android sizes)', async () => {
+    for (const [d, w, h] of [['iPhone 13', 320, 454], ['iPhone 13', 320, 568], ['iPhone 13', 375, 553], ['iPhone 13', 390, 664], ['iPhone 13', 430, 740], ['Pixel 7', 360, 640], ['Pixel 7', 412, 839]]) for (const l of ['fa', 'en']) {
+      const p = await newPage(l, null, { ...devices[d], viewport: { width: w, height: h }, banner: true });
+      await tid(p, 'install-banner').waitFor();
+      const y = await Promise.all(['new-game', 'rules', 'install-banner'].map((i) => tid(p, i).boundingBox()));
+      assert.ok(y[0].y + y[0].height <= y[2].y, `${w}x${h} ${l}: New game is covered`);
+      if (h >= 553) assert.ok(y[1].y + y[1].height <= y[2].y, `${w}x${h} ${l}: How to play is covered`);
+      assert.ok(y[2].y + y[2].height <= h, `${w}x${h} ${l}: banner is cut off`);
+      await tid(p, 'rules').click({ timeout: 3000 }); await p.locator('.role-card').first().waitFor();
+      assert.equal(await tid(p, 'install-banner').count(), 0);
+      await p.reload(); await tid(p, 'new-game').click({ timeout: 3000 }); await tid(p, 'start').waitFor();
+      await p.reload(); await tid(p, 'install-close').click(); await p.reload(); await tid(p, 'new-game').waitFor();
+      assert.equal(await tid(p, 'install-banner').count(), 0, 'closing it is remembered');
+      await p.context().close();
+    }
   });
 
   // Optional: SHARD=1/3 runs only every third scenario, so several runs can share the work.
