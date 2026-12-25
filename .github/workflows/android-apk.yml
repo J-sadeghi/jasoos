@@ -5,11 +5,18 @@ name: Build Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check the signing key
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: bash -e android/signing-key.sh
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -21,10 +28,17 @@ jobs:
       - run: npm ci
       - run: npm run build:app
       - run: npx cap sync android
-      - name: Build debug APK
-        working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Build signed APK
+        shell: bash
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          VERSION_CODE_RUN: ${{ github.run_number }}
+        run: |
+          . android/signing-key.sh
+          (cd android && chmod +x gradlew && ./gradlew assembleRelease)
+          cp android/app/build/outputs/apk/release/app-release.apk jasoos.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs jasoos.apk
       - uses: actions/upload-artifact@v7
         with:
           name: jasoos-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: jasoos.apk

@@ -59,9 +59,15 @@ npm test
 ### Easiest way: let GitHub build it (no software needed)
 1. On GitHub open the repository → **Actions** tab → **Build Android APK** (left side).
 2. Click **Run workflow** → **Run workflow**. Wait ~5 minutes until it shows a green check.
-3. Click the finished run, scroll to **Artifacts**, download **jasoos-apk** (a zip). Unzip it → `app-debug.apk`.
+3. Click the finished run, scroll to **Artifacts**, download **jasoos-apk** (a zip). Unzip it → `jasoos.apk`.
 4. Send the APK to your phone (e.g. Google Drive, Telegram, USB cable) and tap it.
    Android asks to allow "Install unknown apps" for that app (Files/Drive/Telegram) — allow it, then **Install**.
+
+### The permanent signature
+Android installs an update over the old app only if both have the same signature. The key for it is stored in the
+repository secret `ANDROID_SIGNING_KEY` (**Settings → Secrets and variables → Actions**), never in the code.
+Keep a private backup of the key file `jasoos-signing-key.txt`: GitHub never shows a secret again, and without the
+key, players would have to uninstall the app before every update. The version number comes from `package.json`.
 
 ### On your own computer (Android Studio)
 1. Install [Android Studio](https://developer.android.com/studio) and Node.js.
@@ -83,8 +89,8 @@ npm test
    Click **locate** in the message that appears: the file is `android/app/build/outputs/apk/debug/app-debug.apk`.
 4. Or connect your phone with USB (turn on *Developer options → USB debugging*) and press the green ▶ button.
 
-> A "debug" APK is fine for your own phones and friends. To publish on Google Play you need a signed
-> release build and a Google Play developer account (one-time $25).
+> An APK built on your own computer has a different signature, so it cannot update the one built by GitHub.
+> To publish on Google Play you also need a Google Play developer account (one-time $25).
 
 ## iPhone app
 

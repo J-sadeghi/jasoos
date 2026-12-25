@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Version shown on the phone = "version" in package.json. The build number grows with every GitHub build,
+// so a newer APK always installs over an older one.
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def buildRun = (System.getenv('VERSION_CODE_RUN') ?: '0').toInteger()
+def signingStore = System.getenv('SIGNING_STORE_FILE') // set by android/signing-key.sh
+
 android {
     namespace = "io.github.jsadeghi.jasoos"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +13,8 @@ android {
         applicationId "io.github.jsadeghi.jasoos"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "3.2.1"
+        versionCode 100 + buildRun
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +22,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (signingStore) {
+                storeFile file(signingStore)
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias 'jasoos'
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingStore ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

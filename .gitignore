@@ -12,3 +12,8 @@ ios/App/Pods/
 ios/App/build/
 ios/DerivedData/
 *.zip
+# Never commit the app signing key
+*.p12
+*.jks
+*.keystore
+*signing-key*.txt
